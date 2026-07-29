@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Bitácora Radioaficionado</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1115">
+<style>
+  :root{
+    --bg:#0f1115;
+    --bg-panel:#171a20;
+    --bg-panel2:#1e222a;
+    --border:#2a2f3a;
+    --text:#e8e9ec;
+    --text-dim:#8a919e;
+    --orange:#ff8c1a;
+    --orange-dim:#c96f10;
+    --red:#e5484d;
+    --green:#3ecf8e;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent;}
+  body{padding-bottom:40px;}
+  header{
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(180deg,#14161c,#0f1115);
+    border-bottom:1px solid var(--border);
+    padding:14px 16px 0 16px;
+  }
+  header h1{
+    margin:0 0 12px 0;font-size:18px;letter-spacing:.5px;font-weight:700;
+    display:flex;align-items:center;gap:8px;padding-right:82px;
+  }
+  header h1 .dot{width:9px;height:9px;border-radius:50%;background:var(--orange);box-shadow:0 0 8px var(--orange);}
+  .reloj-vivo{
+    position:absolute;top:14px;right:16px;font-size:12.5px;font-weight:700;
+    color:var(--orange);background:var(--bg-panel2);border:1px solid var(--orange-dim);
+    padding:4px 10px;border-radius:20px;letter-spacing:.5px;font-variant-numeric:tabular-nums;
+  }
+  .tabs{display:flex;gap:2px;background:var(--bg-panel);border-radius:var(--radius) var(--radius) 0 0;overflow:hidden;}
+  .tab{
+    flex:1;text-align:center;padding:12px 6px;font-size:13px;font-weight:600;
+    color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;
+    background:var(--bg-panel);
+  }
+  .tab.active{color:var(--orange);border-bottom:2px solid var(--orange);background:var(--bg-panel2);}
+  main{padding:16px;max-width:900px;margin:0 auto;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .card{
+    background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px;margin-bottom:16px;
+  }
+  .card h2{margin:0 0 14px 0;font-size:14px;color:var(--orange);letter-spacing:.5px;text-transform:uppercase;
+    display:flex;align-items:center;justify-content:space-between;}
+  .hora-ingreso{
+    color:var(--text-dim);background:var(--bg-panel2);border:1px solid var(--border);
+    padding:3px 9px;border-radius:20px;font-size:11px;text-transform:none;letter-spacing:.3px;
+    font-variant-numeric:tabular-nums;
+  }
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .grid.g3{grid-template-columns:1fr 1fr 1fr;}
+  .full{grid-column:1/-1;}
+  label{display:block;font-size:11.5px;color:var(--text-dim);margin-bottom:4px;font-weight:600;letter-spacing:.3px;}
+  input[type=text],input[type=number],select{
+    width:100%;padding:11px 10px;background:var(--bg-panel2);border:1px solid var(--border);
+    color:var(--text);border-radius:8px;font-size:15px;outline:none;
+  }
+  input:focus,select:focus{border-color:var(--orange);}
+  .field{margin-bottom:2px;}
+  .row-inline{display:flex;gap:8px;align-items:center;}
+  .switch-row{display:flex;align-items:center;justify-content:space-between;
+    background:var(--bg-panel2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:2px;}
+  .switch-row label{margin:0;color:var(--text);font-size:13px;}
+  .switch{position:relative;width:44px;height:24px;flex:none;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;cursor:pointer;inset:0;background:#3a3f4a;border-radius:24px;transition:.2s;}
+  .slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s;}
+  input:checked + .slider{background:var(--orange);}
+  input:checked + .slider:before{transform:translateX(20px);}
+  .subblock{
+    border-left:2px solid var(--orange-dim);padding-left:10px;margin:8px 0 6px 2px;
+    display:none;
+  }
+  .subblock.show{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .subblock.show.single{grid-template-columns:1fr;}
+  .btn{
+    padding:12px 16px;border-radius:8px;border:1px solid var(--border);background:var(--bg-panel2);
+    color:var(--text);font-weight:700;font-size:14px;cursor:pointer;letter-spacing:.3px;
+  }
+  .btn-primary{background:var(--orange);border-color:var(--orange);color:#1a1200;}
+  .btn-primary:active{background:var(--orange-dim);}
+  .btn-ghost{background:transparent;}
+  .btn-danger{border-color:var(--red);color:var(--red);background:transparent;}
+  .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+  .actions .btn{flex:1;min-width:120px;}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  thead th{
+    position:sticky;top:0;background:var(--bg-panel2);color:var(--orange);
+    text-align:left;padding:8px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.3px;
+    cursor:pointer;user-select:none;white-space:nowrap;border-bottom:1px solid var(--border);
+  }
+  thead th:after{content:"⇅";opacity:.35;margin-left:4px;font-size:9px;}
+  thead th.sorted:after{opacity:1;color:var(--orange);}
+  tbody td{padding:8px 6px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  tbody tr:active{background:var(--bg-panel2);}
+  .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;max-height:420px;overflow-y:auto;}
+  .empty{color:var(--text-dim);text-align:center;padding:30px 10px;font-size:13px;}
+  .searchbar{display:flex;gap:8px;margin-bottom:10px;}
+  .searchbar input{flex:1;}
+  .del-btn{color:var(--red);background:none;border:none;font-size:16px;cursor:pointer;padding:2px 6px;}
+  .count-badge{
+    display:inline-block;background:var(--bg-panel2);color:var(--orange);border:1px solid var(--orange-dim);
+    padding:2px 9px;border-radius:20px;font-size:11px;margin-left:8px;
+  }
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:var(--orange);color:#1a1200;padding:10px 20px;border-radius:30px;
+    font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:100;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+  .hint{font-size:11px;color:var(--text-dim);margin-top:6px;}
+  datalist{}
+  ::placeholder{color:#5a616e;}
+  @media(max-width:480px){
+    main{padding:12px;}
+    .card{padding:13px;}
+    .grid,.grid.g3{grid-template-columns:1fr 1fr;}
+    .grid.g3 .full{grid-column:1/-1;}
+    header h1{font-size:16px;padding-right:76px;}
+    .reloj-vivo{font-size:11px;padding:3px 8px;top:12px;right:12px;}
+    .tabs .tab{font-size:12px;padding:11px 4px;}
+  }
+  @media(max-width:360px){
+    .grid,.grid.g3{grid-template-columns:1fr;}
+    .subblock.show{grid-template-columns:1fr;}
+    #c-dmr-block.show{grid-template-columns:1fr 1fr;}
+    .actions{flex-direction:column;}
+    .actions .btn{width:100%;}
+  }
+  @media(min-width:900px){
+    main{max-width:960px;}
+    .grid.g3{grid-template-columns:1fr 1fr 1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="dot"></span> Bitácora Radioaficionado</h1>
+  <div id="reloj-vivo" class="reloj-vivo" title="Hora del sistema del dispositivo">--:--:--</div>
+  <div class="tabs">
+    <div class="tab active" data-tab="completo">Registro completo</div>
+    <div class="tab" data-tab="rapido">Reporte rápido</div>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= PANEL COMPLETO ================= -->
+<div class="panel active" id="panel-completo">
+
+  <div class="card">
+    <h2>Nuevo contacto <span class="hora-ingreso" id="c-hora-ingreso">--:--:--</span></h2>
+
+    <div class="grid">
+      <div class="field">
+        <label>Prefijo</label>
+        <select id="c-prefijo">
+          <option value="CD">CD</option>
+          <option value="CA">CA</option>
+          <option value="CE">CE</option>
+          <option value="XQ">XQ</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Indicativo (resto)</label>
+        <input type="text" id="c-indicativo" placeholder="Ej: 3GYJ">
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:12px;">
+      <div class="field">
+        <label>Frecuencia (MHz)</label>
+        <input type="text" inputmode="decimal" id="c-frecuencia" placeholder="Ej: 146.520">
+      </div>
+      <div class="field">
+        <label>Modulación</label>
+        <select id="c-modulacion">
+          <option>FM</option>
+          <option>AM</option>
+          <option>USB</option>
+          <option>LSB</option>
+          <option>DMR</option>
+          <option>D-STAR</option>
+          <option>C4FM/YSF</option>
+          <option>P25</option>
+          <option>Otro</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="switch-row" style="margin-top:12px;">
+      <label for="c-offset-toggle">¿Tiene offset (desplazamiento)?</label>
+      <div class="switch"><input type="checkbox" id="c-offset-toggle"><span class="slider"></span></div>
+    </div>
+    <div class="subblock" id="c-offset-block">
+      <div class="field">
+        <label>Sentido</label>
+        <select id="c-offset-sentido">
+          <option value="+">+ (positivo)</option>
+          <option value="-">− (negativo)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Desplazamiento (MHz)</label>
+        <input type="text" inputmode="decimal" id="c-offset-valor" placeholder="Ej: 0.600">
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:10px;">
+      <label>Tipo de tono / subtono</label>
+      <select id="c-tono-tipo">
+        <option value="Ninguno">Ninguno</option>
+        <option value="CTCSS">CTCSS</option>
+        <option value="DCS">DCS</option>
+      </select>
+    </div>
+    <div class="subblock single" id="c-tono-block">
+      <div class="field">
+        <label id="c-tono-label">Valor de tono</label>
+        <select id="c-tono-valor"></select>
+      </div>
+    </div>
+
+    <div class="switch-row" style="margin-top:10px;">
+      <label for="c-dmr-toggle">¿Es DMR?</label>
+      <div class="switch"><input type="checkbox" id="c-dmr-toggle"><span class="slider"></span></div>
+    </div>
+    <div class="subblock" id="c-dmr-block" style="grid-template-columns:1fr 1fr 1fr;">
+      <div class="field">
+        <label>Talkgroup (TG)</label>
+        <input type="text" inputmode="numeric" id="c-dmr-tg" placeholder="Ej: 73028">
+      </div>
+      <div class="field">
+        <label>Color Code</label>
+        <input type="text" inputmode="numeric" id="c-dmr-cc" placeholder="0-15">
+      </div>
+      <div class="field">
+        <label>TimeSlot</label>
+        <select id="c-dmr-ts">
+          <option value="1">1</option>
+          <option value="2">2</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:14px;">
+      <div class="field"><label>Nombre</label><input type="text" id="c-nombre" placeholder="Nombre del operador"></div>
+      <div class="field"><label>Comuna</label><input type="text" id="c-comuna" placeholder="Ej: Providencia"></div>
+    </div>
+    <div class="grid" style="margin-top:12px;">
+      <div class="field"><label>Señal (RS)</label><input type="text" id="c-senal" placeholder="Ej: 59"></div>
+      <div class="field"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="guardarCompleto()">Guardar registro</button>
+      <button class="btn btn-ghost" onclick="limpiarFormCompleto()">Limpiar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Tabla dinámica <span class="count-badge" id="c-count">0</span></h2>
+    <div class="searchbar">
+      <input type="text" id="c-buscar" placeholder="Buscar en la tabla..." oninput="renderCompleto()">
+    </div>
+    <div class="tablewrap">
+      <table id="c-table">
+        <thead><tr id="c-thead"></tr></thead>
+        <tbody id="c-tbody"></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="exportarPDF('completo')">Exportar a PDF</button>
+      <button class="btn btn-danger" onclick="borrarTodo('completo')">Borrar todo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PANEL RAPIDO ================= -->
+<div class="panel" id="panel-rapido">
+
+  <div class="card">
+    <h2>Nuevo reporte rápido <span class="hora-ingreso" id="r-hora-ingreso">--:--:--</span></h2>
+    <div class="grid">
+      <div class="field"><label>Indicativo</label><input type="text" id="r-indicativo" placeholder="Ej: CD3GYJ"></div>
+      <div class="field"><label>Nombre</label><input type="text" id="r-nombre" placeholder="Nombre"></div>
+    </div>
+    <div class="grid" style="margin-top:12px;">
+      <div class="field"><label>Ciudad</label><input type="text" id="r-ciudad" placeholder="Ciudad"></div>
+      <div class="field"><label>Señal</label><input type="text" id="r-senal" placeholder="Ej: 59"></div>
+    </div>
+    <div class="grid" style="margin-top:12px;">
+      <div class="field"><label>Frecuencia (MHz)</label><input type="text" inputmode="decimal" id="r-frecuencia" placeholder="Ej: 146.520"></div>
+      <div class="field"><label>Offset</label><input type="text" id="r-offset" placeholder="Ej: +0.600 / -0.600 / Sin offset"></div>
+    </div>
+    <div class="grid" style="margin-top:12px;">
+      <div class="field"><label>Tono y Subtono</label><input type="text" id="r-tono" list="ctcss-list" placeholder="Ej: CTCSS 100.0 / DCS 023"></div>
+      <div class="field"><label>Modulación</label>
+        <select id="r-modulacion">
+          <option>FM</option><option>AM</option><option>USB</option><option>LSB</option>
+          <option>DMR</option><option>D-STAR</option><option>C4FM/YSF</option><option>P25</option><option>Otro</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="guardarRapido()">Guardar reporte</button>
+      <button class="btn btn-ghost" onclick="limpiarFormRapido()">Limpiar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Tabla dinámica <span class="count-badge" id="r-count">0</span></h2>
+    <div class="searchbar">
+      <input type="text" id="r-buscar" placeholder="Buscar en la tabla..." oninput="renderRapido()">
+    </div>
+    <div class="tablewrap">
+      <table id="r-table">
+        <thead><tr id="r-thead"></tr></thead>
+        <tbody id="r-tbody"></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="exportarPDF('rapido')">Exportar a PDF</button>
+      <button class="btn btn-danger" onclick="borrarTodo('rapido')">Borrar todo</button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- Listas de tonos estándar -->
+<datalist id="ctcss-list">
+  <option value="67.0"><option value="69.3"><option value="71.9"><option value="74.4"><option value="77.0">
+  <option value="79.7"><option value="82.5"><option value="85.4"><option value="88.5"><option value="91.5">
+  <option value="94.8"><option value="97.4"><option value="100.0"><option value="103.5"><option value="107.2">
+  <option value="110.9"><option value="114.8"><option value="118.8"><option value="123.0"><option value="127.3">
+  <option value="131.8"><option value="136.5"><option value="141.3"><option value="146.2"><option value="151.4">
+  <option value="156.7"><option value="159.8"><option value="162.2"><option value="165.5"><option value="167.9">
+  <option value="171.3"><option value="173.8"><option value="177.3"><option value="179.9"><option value="183.5">
+  <option value="186.2"><option value="189.9"><option value="192.8"><option value="196.6"><option value="199.5">
+  <option value="203.5"><option value="206.5"><option value="210.7"><option value="218.1"><option value="225.7">
+  <option value="229.1"><option value="233.6"><option value="241.8"><option value="250.3"><option value="254.1">
+</datalist>
+<datalist id="dcs-list">
+  <option value="023"><option value="025"><option value="026"><option value="031"><option value="032">
+  <option value="043"><option value="047"><option value="051"><option value="054"><option value="065">
+  <option value="071"><option value="072"><option value="073"><option value="074"><option value="114">
+  <option value="115"><option value="116"><option value="122"><option value="125"><option value="131">
+  <option value="132"><option value="134"><option value="143"><option value="145"><option value="152">
+  <option value="155"><option value="156"><option value="162"><option value="165"><option value="172">
+  <option value="174"><option value="205"><option value="212"><option value="223"><option value="225">
+  <option value="226"><option value="243"><option value="244"><option value="245"><option value="246">
+  <option value="251"><option value="252"><option value="255"><option value="261"><option value="263">
+  <option value="265"><option value="266"><option value="271"><option value="274"><option value="306">
+  <option value="311"><option value="315"><option value="325"><option value="331"><option value="332">
+  <option value="343"><option value="346"><option value="351"><option value="356"><option value="364">
+  <option value="365"><option value="371"><option value="411"><option value="412"><option value="413">
+  <option value="423"><option value="431"><option value="432"><option value="445"><option value="446">
+  <option value="452"><option value="454"><option value="455"><option value="462"><option value="464">
+  <option value="465"><option value="466"><option value="503"><option value="506"><option value="516">
+  <option value="523"><option value="526"><option value="532"><option value="546"><option value="565">
+  <option value="606"><option value="612"><option value="624"><option value="627"><option value="631">
+  <option value="632"><option value="654"><option value="662"><option value="664"><option value="703">
+  <option value="712"><option value="723"><option value="731"><option value="732"><option value="734">
+  <option value="743"><option value="754">
+</datalist>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+/* ============ Utilidades ============ */
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>t.classList.remove('show'),1800);
+}
+function load(key){try{return JSON.parse(localStorage.getItem(key))||[];}catch(e){return [];}}
+function save(key,data){localStorage.setItem(key,JSON.stringify(data));}
+
+/* ============ Reloj en vivo (hora de ingreso automática) ============ */
+function actualizarReloj(){
+  const ahora = new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const relojHeader = document.getElementById('reloj-vivo');
+  const relojC = document.getElementById('c-hora-ingreso');
+  const relojR = document.getElementById('r-hora-ingreso');
+  if(relojHeader) relojHeader.textContent = ahora;
+  if(relojC) relojC.textContent = ahora;
+  if(relojR) relojR.textContent = ahora;
+}
+actualizarReloj();
+setInterval(actualizarReloj, 1000);
+
+/* ============ Tabs ============ */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-'+tab.dataset.tab).classList.add('active');
+  });
+});
+
+/* ============ Toggles condicionales (registro completo) ============ */
+const cOffsetToggle=document.getElementById('c-offset-toggle');
+const cOffsetBlock=document.getElementById('c-offset-block');
+cOffsetToggle.addEventListener('change',()=>cOffsetBlock.classList.toggle('show',cOffsetToggle.checked));
+
+const cDmrToggle=document.getElementById('c-dmr-toggle');
+const cDmrBlock=document.getElementById('c-dmr-block');
+cDmrToggle.addEventListener('change',()=>cDmrBlock.classList.toggle('show',cDmrToggle.checked));
+
+const CTCSS_TONES = ['67.0','69.3','71.9','74.4','77.0','79.7','82.5','85.4','88.5','91.5',
+  '94.8','97.4','100.0','103.5','107.2','110.9','114.8','118.8','123.0','127.3',
+  '131.8','136.5','141.3','146.2','151.4','156.7','159.8','162.2','165.5','167.9',
+  '171.3','173.8','177.3','179.9','183.5','186.2','189.9','192.8','196.6','199.5',
+  '203.5','206.5','210.7','218.1','225.7','229.1','233.6','241.8','250.3','254.1'];
+
+const DCS_CODES = ['023','025','026','031','032','043','047','051','054','065',
+  '071','072','073','074','114','115','116','122','125','131',
+  '132','134','143','145','152','155','156','162','165','172',
+  '174','205','212','223','225','226','243','244','245','246',
+  '251','252','255','261','263','265','266','271','274','306',
+  '311','315','325','331','332','343','346','351','356','364',
+  '365','371','411','412','413','423','431','432','445','446',
+  '452','454','455','462','464','465','466','503','506','516',
+  '523','526','532','546','565','606','612','624','627','631',
+  '632','654','662','664','703','712','723','731','732','734',
+  '743','754'];
+
+const cTonoTipo=document.getElementById('c-tono-tipo');
+const cTonoBlock=document.getElementById('c-tono-block');
+const cTonoLabel=document.getElementById('c-tono-label');
+const cTonoValor=document.getElementById('c-tono-valor');
+
+function poblarSelectTono(lista, sufijo){
+  cTonoValor.innerHTML = lista.map(v=>`<option value="${v}">${v}${sufijo?' '+sufijo:''}</option>`).join('');
+}
+
+cTonoTipo.addEventListener('change',()=>{
+  if(cTonoTipo.value==='Ninguno'){cTonoBlock.classList.remove('show');cTonoValor.innerHTML='';return;}
+  cTonoBlock.classList.add('show');
+  if(cTonoTipo.value==='CTCSS'){
+    cTonoLabel.textContent='Tono CTCSS (Hz)';
+    poblarSelectTono(CTCSS_TONES,'Hz');
+  }else{
+    cTonoLabel.textContent='Código DCS';
+    poblarSelectTono(DCS_CODES,'');
+  }
+});
+
+/* ============ Datos ============ */
+let registrosCompletos = load('bitacora_completo');
+let reportesRapidos = load('bitacora_rapido');
+
+const COLS_COMPLETO = [
+  {k:'indicativo',l:'Indicativo'},
+  {k:'frecuencia',l:'Frecuencia'},
+  {k:'offset',l:'Offset'},
+  {k:'tono',l:'Tono/Subtono'},
+  {k:'dmr',l:'DMR (TG/CC/TS)'},
+  {k:'modulacion',l:'Modulación'},
+  {k:'nombre',l:'Nombre'},
+  {k:'comuna',l:'Comuna'},
+  {k:'senal',l:'Señal'},
+  {k:'fecha',l:'Fecha'},
+];
+const COLS_RAPIDO = [
+  {k:'indicativo',l:'Indicativo'},
+  {k:'nombre',l:'Nombre'},
+  {k:'ciudad',l:'Ciudad'},
+  {k:'senal',l:'Señal'},
+  {k:'frecuencia',l:'Frecuencia'},
+  {k:'offset',l:'Offset'},
+  {k:'tono',l:'Tono y Subtono'},
+  {k:'modulacion',l:'Modulación'},
+  {k:'fecha',l:'Fecha'},
+];
+
+let sortState = {completo:{col:null,dir:1}, rapido:{col:null,dir:1}};
+
+/* ============ Guardar: Registro completo ============ */
+function guardarCompleto(){
+  const prefijo=document.getElementById('c-prefijo').value;
+  const indic=document.getElementById('c-indicativo').value.trim();
+  const frecuencia=document.getElementById('c-frecuencia').value.trim();
+  if(!indic || !frecuencia){toast('Indicativo y frecuencia son obligatorios');return;}
+
+  const tieneOffset=cOffsetToggle.checked;
+  const offsetSentido=document.getElementById('c-offset-sentido').value;
+  const offsetValor=document.getElementById('c-offset-valor').value.trim();
+  const offsetTexto = tieneOffset ? (offsetValor?`${offsetSentido}${offsetValor}`:`${offsetSentido} (s/valor)`) : 'Sin offset';
+
+  const tonoTipo=cTonoTipo.value;
+  const tonoValor=cTonoValor.value.trim();
+  const tonoTexto = tonoTipo==='Ninguno' ? '—' : `${tonoTipo} ${tonoValor||''}`.trim();
+
+  const esDmr=cDmrToggle.checked;
+  const dmrTexto = esDmr ? `TG ${document.getElementById('c-dmr-tg').value||'-'} / CC ${document.getElementById('c-dmr-cc').value||'-'} / TS ${document.getElementById('c-dmr-ts').value}` : '—';
+
+  const registro={
+    id:uid(),
+    indicativo: prefijo+indic,
+    frecuencia: frecuencia,
+    offset: offsetTexto,
+    tono: tonoTexto,
+    dmr: dmrTexto,
+    modulacion: document.getElementById('c-modulacion').value,
+    nombre: document.getElementById('c-nombre').value.trim(),
+    comuna: document.getElementById('c-comuna').value.trim(),
+    senal: document.getElementById('c-senal').value.trim(),
+    fecha: new Date().toLocaleString('es-CL')
+  };
+  registrosCompletos.unshift(registro);
+  save('bitacora_completo',registrosCompletos);
+  renderCompleto();
+  limpiarFormCompleto();
+  toast('Registro guardado');
+}
+function limpiarFormCompleto(){
+  ['c-indicativo','c-frecuencia','c-offset-valor','c-dmr-tg','c-dmr-cc','c-nombre','c-comuna','c-senal'].forEach(id=>document.getElementById(id).value='');
+  cTonoValor.innerHTML='';
+  cOffsetToggle.checked=false; cOffsetBlock.classList.remove('show');
+  cDmrToggle.checked=false; cDmrBlock.classList.remove('show');
+  cTonoTipo.value='Ninguno'; cTonoBlock.classList.remove('show');
+}
+
+/* ============ Guardar: Reporte rápido ============ */
+function guardarRapido(){
+  const indic=document.getElementById('r-indicativo').value.trim();
+  const frecuencia=document.getElementById('r-frecuencia').value.trim();
+  if(!indic || !frecuencia){toast('Indicativo y frecuencia son obligatorios');return;}
+  const reporte={
+    id:uid(),
+    indicativo:indic,
+    nombre:document.getElementById('r-nombre').value.trim(),
+    ciudad:document.getElementById('r-ciudad').value.trim(),
+    senal:document.getElementById('r-senal').value.trim(),
+    frecuencia:frecuencia,
+    offset:document.getElementById('r-offset').value.trim()||'Sin offset',
+    tono:document.getElementById('r-tono').value.trim()||'—',
+    modulacion:document.getElementById('r-modulacion').value,
+    fecha:new Date().toLocaleString('es-CL')
+  };
+  reportesRapidos.unshift(reporte);
+  save('bitacora_rapido',reportesRapidos);
+  renderRapido();
+  limpiarFormRapido();
+  toast('Reporte guardado');
+}
+function limpiarFormRapido(){
+  ['r-indicativo','r-nombre','r-ciudad','r-senal','r-frecuencia','r-offset','r-tono'].forEach(id=>document.getElementById(id).value='');
+}
+
+/* ============ Render tablas dinámicas ============ */
+function buildHead(cols,prefix,modo){
+  const tr=document.getElementById(prefix+'-thead');
+  tr.innerHTML='';
+  cols.forEach(c=>{
+    const th=document.createElement('th');
+    th.textContent=c.l;
+    if(sortState[modo].col===c.k) th.classList.add('sorted');
+    th.onclick=()=>{
+      if(sortState[modo].col===c.k) sortState[modo].dir*=-1;
+      else {sortState[modo].col=c.k; sortState[modo].dir=1;}
+      modo==='completo'?renderCompleto():renderRapido();
+    };
+    tr.appendChild(th);
+  });
+  const thDel=document.createElement('th'); thDel.textContent=''; tr.appendChild(thDel);
+}
+
+function filtered(data,term){
+  if(!term) return data;
+  term=term.toLowerCase();
+  return data.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(term)));
+}
+function sorted(data,modo){
+  const st=sortState[modo];
+  if(!st.col) return data;
+  return [...data].sort((a,b)=>{
+    const av=String(a[st.col]||'').toLowerCase(), bv=String(b[st.col]||'').toLowerCase();
+    const an=parseFloat(av), bn=parseFloat(bv);
+    let cmp;
+    if(!isNaN(an) && !isNaN(bn) && isFinite(an) && isFinite(bn)) cmp = an-bn;
+    else cmp = av.localeCompare(bv);
+    return cmp*st.dir;
+  });
+}
+
+function renderCompleto(){
+  buildHead(COLS_COMPLETO,'c','completo');
+  const term=document.getElementById('c-buscar').value;
+  const data=sorted(filtered(registrosCompletos,term),'completo');
+  const tbody=document.getElementById('c-tbody');
+  tbody.innerHTML='';
+  document.getElementById('c-count').textContent=registrosCompletos.length;
+  if(!data.length){
+    tbody.innerHTML=`<tr><td colspan="${COLS_COMPLETO.length+1}" class="empty">Sin registros todavía. Agrega el primer contacto arriba.</td></tr>`;
+    return;
+  }
+  data.forEach(r=>{
+    const tr=document.createElement('tr');
+    COLS_COMPLETO.forEach(c=>{
+      const td=document.createElement('td'); td.textContent=r[c.k]||'—'; tr.appendChild(td);
+    });
+    const tdDel=document.createElement('td');
+    tdDel.innerHTML=`<button class="del-btn" title="Eliminar">✕</button>`;
+    tdDel.querySelector('button').onclick=()=>{
+      registrosCompletos=registrosCompletos.filter(x=>x.id!==r.id);
+      save('bitacora_completo',registrosCompletos);
+      renderCompleto();
+      toast('Registro eliminado');
+    };
+    tr.appendChild(tdDel);
+    tbody.appendChild(tr);
+  });
+}
+
+function renderRapido(){
+  buildHead(COLS_RAPIDO,'r','rapido');
+  const term=document.getElementById('r-buscar').value;
+  const data=sorted(filtered(reportesRapidos,term),'rapido');
+  const tbody=document.getElementById('r-tbody');
+  tbody.innerHTML='';
+  document.getElementById('r-count').textContent=reportesRapidos.length;
+  if(!data.length){
+    tbody.innerHTML=`<tr><td colspan="${COLS_RAPIDO.length+1}" class="empty">Sin reportes todavía. Agrega el primero arriba.</td></tr>`;
+    return;
+  }
+  data.forEach(r=>{
+    const tr=document.createElement('tr');
+    COLS_RAPIDO.forEach(c=>{
+      const td=document.createElement('td'); td.textContent=r[c.k]||'—'; tr.appendChild(td);
+    });
+    const tdDel=document.createElement('td');
+    tdDel.innerHTML=`<button class="del-btn" title="Eliminar">✕</button>`;
+    tdDel.querySelector('button').onclick=()=>{
+      reportesRapidos=reportesRapidos.filter(x=>x.id!==r.id);
+      save('bitacora_rapido',reportesRapidos);
+      renderRapido();
+      toast('Reporte eliminado');
+    };
+    tr.appendChild(tdDel);
+    tbody.appendChild(tr);
+  });
+}
+
+/* ============ Borrar todo ============ */
+function borrarTodo(modo){
+  if(!confirm('¿Seguro que quieres borrar todos los registros de esta tabla? Esta acción no se puede deshacer.')) return;
+  if(modo==='completo'){ registrosCompletos=[]; save('bitacora_completo',[]); renderCompleto(); }
+  else { reportesRapidos=[]; save('bitacora_rapido',[]); renderRapido(); }
+  toast('Tabla borrada');
+}
+
+/* ============ Exportar PDF ============ */
+function exportarPDF(modo){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
+  const cols = modo==='completo'?COLS_COMPLETO:COLS_RAPIDO;
+  const data = modo==='completo'?registrosCompletos:reportesRapidos;
+  const titulo = modo==='completo'?'Bitácora de Radioaficionado — Registro Completo':'Bitácora de Radioaficionado — Reporte Rápido';
+
+  doc.setFontSize(14);
+  doc.text(titulo,40,36);
+  doc.setFontSize(9);
+  doc.setTextColor(120);
+  doc.text('Generado: '+new Date().toLocaleString('es-CL'),40,52);
+
+  doc.autoTable({
+    startY:66,
+    head:[cols.map(c=>c.l)],
+    body:data.map(r=>cols.map(c=>r[c.k]||'—')),
+    styles:{fontSize:8,cellPadding:4},
+    headStyles:{fillColor:[26,29,36],textColor:[255,140,26]},
+    alternateRowStyles:{fillColor:[245,245,245]},
+    margin:{left:40,right:40}
+  });
+
+  if(!data.length){
+    doc.setFontSize(10);
+    doc.setTextColor(150);
+    doc.text('No hay registros para exportar.',40,80);
+  }
+
+  const nombre = (modo==='completo'?'bitacora_completa_':'reporte_rapido_')+new Date().toISOString().slice(0,10)+'.pdf';
+  doc.save(nombre);
+  toast('PDF generado');
+}
+
+/* ============ Init ============ */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+renderCompleto();
+renderRapido();
+</script>
+</body>
+</html>
